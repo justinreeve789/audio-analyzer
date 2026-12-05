@@ -7,6 +7,8 @@ name = "audio-analyzer"
 dynamic = ["version"]
 description = "Listens to a track and says whether it is instrumental, how intense it is, and (for piano-radio) whether it is piano music. Runs as a small internal HTTP service."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     # Install the CPU build of torch first on a server without a GPU:

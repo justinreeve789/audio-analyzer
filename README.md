@@ -251,6 +251,13 @@ AUDIO_ANALYZER_RUN_MODEL=1 pytest tests/test_model.py   # with the real model (d
 The suite needs no model or network: the signal processing is real, the tagging model is
 replaced by a stand-in, and downloads come from a local server.
 
+## Licence
+
+[MIT](LICENSE). The libraries it uses are under their own permissive licences (torch: BSD;
+transformers, FastAPI's dependencies: Apache-2.0 or MIT; librosa: ISC; pyloudnorm: MIT). The
+tagging model is downloaded from Hugging Face on first start, not included in this repository,
+and is published under the BSD-3-Clause licence. Check the model's page if that matters to you.
+
 ## Credits
 
 The analyzer (`dsp.py`, `tagger.py`, the class groups and the piano verdict) was written for
