@@ -81,8 +81,8 @@ def create_app(settings: Settings | None = None, engine=None) -> FastAPI:
                   lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
     def require_token(request: Request) -> None:
-        if settings.allow_no_auth and not settings.token:
-            return
+        if not settings.token:
+            return  # no token set: open (the command line and a service on a private network need none)
         header = request.headers.get("authorization", "")
         supplied = header[7:] if header.lower().startswith("bearer ") else ""
         if not settings.token or not hmac.compare_digest(supplied.encode(), settings.token.encode()):

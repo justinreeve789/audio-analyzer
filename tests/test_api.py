@@ -83,13 +83,16 @@ def test_health_needs_no_token_and_says_whether_the_model_is_loaded(client, engi
     assert client.get("/health").json()["status"] == "loading"
 
 
-def test_no_auth_mode_is_for_development_only(engine):
-    with make_client(engine, token=None, allow_no_auth=True) as c:
+def test_with_no_token_set_the_service_is_open(engine):
+    with make_client(engine, token=None) as c:
         assert c.post("/v1/judge", json={"numbers": {"schema": 1}}).status_code == 200
-    with make_client(engine, token=None, allow_no_auth=False) as c:
-        assert c.post("/v1/judge", json={"numbers": {"schema": 1}}).status_code == 401
-    assert Settings(token=None).problems() and not Settings(token=TOKEN).problems()
+    assert not Settings(token=None).problems() and not Settings(token=TOKEN).problems()
+
+
+def test_a_token_that_is_set_must_be_long_enough_and_is_then_required(engine):
     assert Settings(token="short").problems()
+    with make_client(engine) as c:
+        assert c.post("/v1/judge", json={"numbers": {"schema": 1}}).status_code == 401
 
 
 def test_the_docs_pages_are_not_served(client):
