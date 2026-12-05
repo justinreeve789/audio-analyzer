@@ -55,6 +55,7 @@ def _load():
             from transformers.utils import logging as transformers_logging
 
             transformers_logging.set_verbosity_error()
+            transformers_logging.disable_progress_bar()  # the "Loading weights" bar is noise in a command's output
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 extractor = ASTFeatureExtractor.from_pretrained(name)

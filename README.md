@@ -119,8 +119,8 @@ the track pending for the next run.
 ## Security
 
 - Listens on loopback, or on an internal Docker network. Never publish it on a public address.
-- A shared bearer token is required to start (`AUDIO_ANALYZER_TOKEN`, 16+ characters), compared
-  in constant time. `AUDIO_ANALYZER_ALLOW_NO_AUTH=1` is for development only.
+- A shared bearer token is optional (`AUDIO_ANALYZER_TOKEN`, 16+ characters, compared in constant time).
+  With none set, anyone who can reach the port can use the service: set one wherever the port is not private.
 - The caller never chooses where the service connects to. A URL must be https, its host must be
   on `AUDIO_ANALYZER_ALLOWED_HOSTS` (default: Freesound), and a host that resolves to a
   private, loopback or link-local address is refused even if listed. Every redirect is checked
@@ -136,7 +136,7 @@ the track pending for the next run.
 ### Docker
 
 ```
-cp .env.example .env            # set AUDIO_ANALYZER_TOKEN
+cp .env.example .env            # optional: set AUDIO_ANALYZER_TOKEN
 docker compose -f docker-compose.example.yml up --build
 curl http://127.0.0.1:8765/health
 ```
@@ -158,17 +158,47 @@ Python 3.10+ and `ffmpeg`.
 python3 -m venv venv
 venv/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
 venv/bin/pip install -e '.[test]'
-AUDIO_ANALYZER_ALLOW_NO_AUTH=1 venv/bin/python -m audio_analyzer serve
+venv/bin/python -m audio_analyzer serve
 ```
 
 ### Command line
 
 ```
-python -m audio_analyzer doctor                              # checks ffmpeg, the model, the class names
-python -m audio_analyzer analyze track.mp3 --pretty          # a local file
+python -m audio_analyzer analyze song.mp3                      # a table, at a terminal
+python -m audio_analyzer analyze ~/Music                       # a folder, searched for audio
+python -m audio_analyzer analyze ~/Music --format csv -o music.csv --only accept
+find . -name '*.mp3' | python -m audio_analyzer analyze --list - --fast
 python -m audio_analyzer analyze URL --any-host --profile piano
 python -m audio_analyzer judge numbers.json --thresholds '{"band_calm": 0.3}'
+python -m audio_analyzer doctor                                # checks ffmpeg, the model, the class names
 ```
+
+`analyze` takes files, folders, URLs and `--list FILE` (one a line; `-` is standard input). It needs no service,
+no token and no network (except for URLs); the model is loaded once, and only if something needs it. Answers are
+written as each track finishes, as a **table** (the default at a terminal), **jsonl** (one object a line: the
+default when piped), **json** or **csv**; `-o FILE` writes them to a file, `--only accept|reject|error` filters.
+
+```
+       band      mood        score  vocals  length   track
+accept calm      tender       0.21    0.01    1:04   Slow Morning.mp3
+reject -         -               -    0.59    3:20   Song.mp3
+       vocals (0.59); speech
+error  -         -               -       -       -   broken.mp3
+       Could not decode audio: no audio stream
+```
+
+- **Remembered.** What the model hears (the *numbers*) is kept in `~/.cache/audio-analyzer` (`AUDIO_ANALYZER_CACHE_DIR`
+  or `--cache-dir`), keyed by the file's content, so a renamed file is still known. Running a folder again, or with
+  another `--profile` or `--thresholds`, only judges the stored numbers: about a second for any number of tracks.
+  `--no-cache` turns it off. A different model, `--fast`, `--max-windows` or analyzer version is a different entry.
+- **Fast.** The next track is decoded or downloaded while the current one is listened to (`--prefetch`).
+  `--fast` runs the model with 8-bit weights, nearly twice as fast. `--max-windows N` listens to at most N ten
+  second windows of each track. `--threads N` sets the model's CPU threads.
+- **Robust.** A track that cannot be decoded is an error line, not the end of the run. Ctrl-C stops cleanly with
+  what was done written and a summary; run it again and everything done is remembered. `--fail-fast` stops at the
+  first failure. `| head` ends quietly.
+- **Exit status:** 0 every track was listened to (a rejection is an answer, not a failure), 1 some could not be,
+  2 a mistake in the command, 130 stopped with Ctrl-C.
 
 ## Configuration
 

@@ -33,9 +33,9 @@ def _list(name: str, default: tuple[str, ...]) -> tuple[str, ...]:
 
 @dataclass
 class Settings:
-    # Who may call the service. Required unless ALLOW_NO_AUTH is on (development only).
+    # Who may call the service. Optional: with no token anyone who can reach the port may use it, so set one
+    # wherever the port is not private.
     token: str | None = None
-    allow_no_auth: bool = False
 
     host: str = "127.0.0.1"
     port: int = 8765
@@ -65,7 +65,6 @@ class Settings:
     def from_env(cls) -> "Settings":
         return cls(
             token=env("TOKEN"),
-            allow_no_auth=_flag("ALLOW_NO_AUTH"),
             host=env("HOST", "127.0.0.1"),
             port=int(env("PORT", "8765")),
             allowed_hosts=_list("ALLOWED_HOSTS", cls.allowed_hosts),
@@ -82,9 +81,6 @@ class Settings:
     def problems(self) -> list[str]:
         """Things that make it unsafe to start."""
         found = []
-        if not self.token and not self.allow_no_auth:
-            found.append("AUDIO_ANALYZER_TOKEN is not set. Set it, or set "
-                         "AUDIO_ANALYZER_ALLOW_NO_AUTH=1 for local development only.")
         if self.token and len(self.token) < 16:
             found.append("AUDIO_ANALYZER_TOKEN is shorter than 16 characters.")
         return found

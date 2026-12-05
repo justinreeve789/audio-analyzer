@@ -7,7 +7,7 @@
 # `localhost` inside the app's container is the app itself, not the server, so a service
 # bound to the host's 127.0.0.1 would not be reachable from it. Use the network below.
 #
-# The token must match the app's ANALYZER_TOKEN. Generate one with:  openssl rand -hex 32
+# The token is optional; when set it must match the app's ANALYZER_TOKEN. Generate one with:  openssl rand -hex 32
 
 services:
   audio-analyzer:
@@ -15,7 +15,7 @@ services:
     # image: ghcr.io/justinreeve789/audio-analyzer:latest
     restart: unless-stopped
     environment:
-      AUDIO_ANALYZER_TOKEN: ${AUDIO_ANALYZER_TOKEN:?set a long random token}
+      AUDIO_ANALYZER_TOKEN: ${AUDIO_ANALYZER_TOKEN:-}   # optional: empty means no token is asked for
       AUDIO_ANALYZER_ALLOWED_HOSTS: freesound.org,*.freesound.org
       AUDIO_ANALYZER_MAX_QUEUE: "20"
     volumes:

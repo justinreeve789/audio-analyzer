@@ -37,19 +37,35 @@ class Engine:
             return self.settings.ytdlp_hosts
         return None
 
-    def _finish(self, sound, profile, thresholds, max_windows) -> dict:
-        started = time.time()
-        numbers = listen.listen(sound, max_windows=max_windows)
+    def load(self, source: str) -> "audio.Audio":
+        """Fetch (a URL) or open (a file) and decode `source`. The cheap, I/O-bound half: a batch does it for the
+        next track while the current one is being listened to."""
+        if audio.is_url(source):
+            audio.check_url(source, self.settings, self._patterns(source))
+            return audio.load_url(source, self.settings)
+        return audio.load_file(source, self.settings)
+
+    def numbers(self, sound, max_windows: int | None = None) -> dict:
+        """Listen to decoded audio: the expensive half. What a caller keeps (and what `judge` takes)."""
+        return listen.listen(sound, max_windows=max_windows)
+
+    def result(self, numbers: dict, profile: str, thresholds: dict | None = None, elapsed: float = 0.0) -> dict:
+        """The full answer for numbers: the verdict, and what a caller needs beside it."""
         result = judge.judge(numbers, profile, thresholds)
         result.update({
             "numbers": numbers,
             "analyzer_version": __version__,
             "model": numbers["model"],
-            "duration_ms": int(round(sound.duration * 1000)),
-            "truncated": sound.truncated,
-            "elapsed_seconds": round(time.time() - started, 2),
+            "duration_ms": int(round(numbers["duration"] * 1000)),
+            "truncated": numbers["truncated"],
+            "elapsed_seconds": round(elapsed, 2),
         })
         return result
+
+    def _finish(self, sound, profile, thresholds, max_windows) -> dict:
+        started = time.time()
+        numbers = self.numbers(sound, max_windows)
+        return self.result(numbers, profile, thresholds, time.time() - started)
 
     # --- judging stored numbers ------------------------------------------------------
 
