@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audio-analyzer"
+dynamic = ["version"]
+description = "Listens to a track and says whether it is instrumental, how intense it is, and (for piano-radio) whether it is piano music. Runs as a small internal HTTP service."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    # Install the CPU build of torch first on a server without a GPU:
+    #   pip install torch --index-url https://download.pytorch.org/whl/cpu
+    "torch>=2.2",
+    "transformers>=4.40",
+    "librosa>=0.10",
+    "pyloudnorm>=0.1.1",
+    "numpy>=1.26",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+# Only for fetching YouTube / SoundCloud (piano-radio). QuestLab does not need it.
+ytdlp = ["yt-dlp"]
+test = ["pytest>=8"]
+
+[tool.setuptools.dynamic]
+version = { attr = "audio_analyzer.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+markers = ["model: needs the real tagging model (set AUDIO_ANALYZER_RUN_MODEL=1)"]

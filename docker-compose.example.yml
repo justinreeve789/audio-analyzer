@@ -1,0 +1,40 @@
+# Example: run the analyzer next to the QuestLab app.
+#
+# The analyzer should be reachable by the app and by nothing else. Put both on one Docker
+# network and the app calls it as http://audio-analyzer:8765. The port is published on the
+# host's loopback only, for debugging with curl.
+#
+# `localhost` inside the app's container is the app itself, not the server, so a service
+# bound to the host's 127.0.0.1 would not be reachable from it. Use the network below.
+#
+# The token must match the app's ANALYZER_TOKEN. Generate one with:  openssl rand -hex 32
+
+services:
+  audio-analyzer:
+    build: .
+    # image: ghcr.io/justinreeve789/audio-analyzer:latest
+    restart: unless-stopped
+    environment:
+      AUDIO_ANALYZER_TOKEN: ${AUDIO_ANALYZER_TOKEN:?set a long random token}
+      AUDIO_ANALYZER_ALLOWED_HOSTS: freesound.org,*.freesound.org
+      AUDIO_ANALYZER_MAX_QUEUE: "20"
+    volumes:
+      - analyzer-models:/models
+    ports:
+      - "127.0.0.1:8765:8765"
+    networks: [internal]
+    mem_limit: 3g
+    cpus: 2
+
+  # questlab:
+  #   ...
+  #   environment:
+  #     ANALYZER_URL: http://audio-analyzer:8765
+  #     ANALYZER_TOKEN: ${AUDIO_ANALYZER_TOKEN}
+  #   networks: [internal, default]
+
+volumes:
+  analyzer-models:
+
+networks:
+  internal: {}
